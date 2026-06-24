@@ -1,0 +1,59 @@
+@page "/fetchproducts"
+@using System.Text.Json;
+@inject HttpClient HttpClient
+
+<h3>Product List</h3>
+
+<ul>
+    @if (products != null)
+    {
+        foreach (var product in products)
+        {
+            <li>
+                @product.Name -
+                $@product.Price -
+                Category: @product.Category?.Name
+            </li>
+        }
+    }
+    else
+    {
+        <li>Loading...</li>
+    }
+</ul>
+
+@code {
+    private Product[]? products;
+
+    private static Product[]? cachedProducts;
+    private static DateTime lastFetch;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (cachedProducts != null && DateTime.Now - lastFetch < TimeSpan.FromMinutes(5))
+        {
+            products = cachedProducts;
+            return;
+        }
+
+        products = await HttpClient.GetFromJsonAsync<Product[]>("/api/productlist");
+
+        cachedProducts = products;
+        lastFetch = DateTime.Now;
+    }
+
+    public class Product
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public double Price { get; set; }
+        public int Stock { get; set; }
+        public Category? Category { get; set; }
+    }
+
+    public class Category
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = string.Empty;
+    }
+}
